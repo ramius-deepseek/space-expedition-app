@@ -1,0 +1,39 @@
+# 우주 탐사대 대작전 Android 디버그 APK 빌드
+# 저장소 루트에 space-app 내용이 있다고 가정한다.
+# muse-demo 저장소 안에 넣는 경우 아래 working-directory를 앱 폴더로 바꾸고
+# sync-www 단계(게임 소스 복사)를 활성화한다.
+name: Android Debug APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Install dependencies
+        run: npm ci
+      # 게임 소스(muse-demo/project-2)가 같은 저장소에 있을 때만 활성화:
+      # - name: Sync game files into www
+      #   run: npm run sync-www
+      - name: Restore binary files (icons, splash, gradle wrapper)
+        run: node scripts/restore-binaries.mjs
+      - name: Capacitor sync
+        run: npx cap sync android
+      - name: Build debug APK
+        working-directory: android
+        run: bash gradlew assembleDebug
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: space-expedition-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
